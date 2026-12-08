@@ -34,6 +34,7 @@ export default function DoctorPanel() {
   const [appointments, setAppointments] = useState([]);
   const [doctors, setDoctors] = useState([]);
   const [statusFilter, setStatusFilter] = useState('All');
+  const [searchQuery, setSearchQuery] = useState('');
   const [loading, setLoading] = useState(true);
   const [feedback, setFeedback] = useState('');
   const [error, setError] = useState('');
@@ -101,13 +102,11 @@ export default function DoctorPanel() {
 
       setAppointments((prev) =>
         prev.map((item) =>
-          item._id === appt._id
-            ? { ...item, status: json.data.status }
-            : item
+          item._id === appt._id ? { ...item, status: json.data.status } : item
         )
       );
       setFeedback(
-        `Appointment ${appt.appointmentNo} moved to "${json.data.status}".`
+        `Appointment #${appt.appointmentNo} updated to "${json.data.status}".`
       );
     } catch (err) {
       setError(err.message);
@@ -133,25 +132,42 @@ export default function DoctorPanel() {
       if (!res.ok) throw new Error(json.message || 'Update failed');
       setDoctors((prev) => prev.map((d) => (d._id === id ? json.data : d)));
       setFeedback(
-        `${json.data.name} is now ${json.data.isAvailable ? 'Available' : 'Unavailable'} (cache cleared).`
+        `${json.data.name} is now ${
+          json.data.isAvailable ? 'Available' : 'Unavailable'
+        } (cache cleared).`
       );
     } catch (err) {
       setError(err.message);
     }
   };
 
+  const q = searchQuery.trim().toLowerCase();
   const filteredAppointments = appointments.filter(
-    (a) => statusFilter === 'All' || a.status === statusFilter
+    (a) =>
+      (statusFilter === 'All' || a.status === statusFilter) &&
+      (!q ||
+        a.appointmentNo.toLowerCase().includes(q) ||
+        (a.patientId?.name || '').toLowerCase().includes(q) ||
+        (a.doctorId?.name || '').toLowerCase().includes(q))
   );
 
+  const stats = {
+    total: appointments.length,
+    booked: appointments.filter((a) => a.status === 'booked').length,
+    inProgress: appointments.filter(
+      (a) => a.status === 'checked-in' || a.status === 'in-consultation'
+    ).length,
+    completed: appointments.filter((a) => a.status === 'completed').length,
+  };
+
   return (
-    <div className="container">
+    <div>
       <div className="page-header">
         <div>
           <h2>Doctor Panel</h2>
           <p className="page-subtitle">
-            Move patients forward through their visit (booked → checked-in →
-            in-consultation → completed) and manage availability.
+            Move patients forward (booked → checked-in → in-consultation →
+            completed) and manage doctor availability.
           </p>
         </div>
         <button
@@ -163,25 +179,43 @@ export default function DoctorPanel() {
         </button>
       </div>
 
+      <div className="stats-row">
+        <div className="stat-box">
+          <div className="stat-value">{stats.total}</div>
+          <div className="stat-label">Total Clinic Visits</div>
+        </div>
+        <div className="stat-box">
+          <div className="stat-value">{stats.booked}</div>
+          <div className="stat-label">Waiting Check-In</div>
+        </div>
+        <div className="stat-box">
+          <div className="stat-value">{stats.inProgress}</div>
+          <div className="stat-label">Active Visits</div>
+        </div>
+        <div className="stat-box">
+          <div className="stat-value">{stats.completed}</div>
+          <div className="stat-label">Completed</div>
+        </div>
+      </div>
+
       {error && <div className="alert alert-error">{error}</div>}
       {feedback && <div className="alert alert-success">{feedback}</div>}
 
       <div className="doctor-layout">
         <section className="card">
-          <div
-            style={{
-              display: 'flex',
-              justifyContent: 'space-between',
-              alignItems: 'center',
-              gap: '1rem',
-              marginBottom: '1rem',
-              flexWrap: 'wrap',
-            }}
-          >
+          <div className="toolbar-row" style={{ justifyContent: 'space-between' }}>
             <h3 style={{ margin: 0 }}>Patient Queue & Status Updates</h3>
-            <div style={{ minWidth: '190px' }}>
+            <div style={{ display: 'flex', gap: '0.6rem', flexWrap: 'wrap' }}>
+              <input
+                type="search"
+                style={{ width: '210px' }}
+                placeholder="Search patient, doctor, #..."
+                value={searchQuery}
+                onChange={(e) => setSearchQuery(e.target.value)}
+              />
               <select
                 aria-label="Filter appointments by status"
+                style={{ width: '175px' }}
                 value={statusFilter}
                 onChange={(e) => setStatusFilter(e.target.value)}
               >
@@ -199,48 +233,50 @@ export default function DoctorPanel() {
             <div className="loading-box">Loading clinic appointments...</div>
           ) : filteredAppointments.length === 0 ? (
             <p style={{ color: '#64748b' }}>
-              No patient appointments in this filter.
+              No patient appointments match this filter.
             </p>
           ) : (
-            <div className="appointments-grid">
+            <div className="appointments-list">
               {filteredAppointments.map((appt) => {
                 const actionLabel = NEXT_ACTION_LABEL[appt.status];
                 const badgeColor = STATUS_COLOR_MAP[appt.status] || '#6b7280';
 
                 return (
                   <article key={appt._id} className="appointment-card">
-                    <div className="card-header">
-                      <span className="appt-no">{appt.appointmentNo}</span>
-                      <div className="badges-row">
-                        {appt.visitType === 'video' && (
-                          <span className="video-tag">VIDEO</span>
-                        )}
+                    <div className="appt-left">
+                      <div className="appt-top-row">
+                        <span className="appt-no">#{appt.appointmentNo}</span>
+                        <strong>{appt.patientId?.name || 'Patient'}</strong>
                         <span
                           className="status-pill"
                           style={{ backgroundColor: badgeColor }}
                         >
                           {appt.status}
                         </span>
+                        {appt.visitType === 'video' && (
+                          <span className="video-tag">VIDEO</span>
+                        )}
                       </div>
-                    </div>
 
-                    <div className="card-meta">
-                      <p>
-                        <strong>Patient:</strong>{' '}
-                        {appt.patientId?.name || 'Patient'} (
-                        {appt.patientId?.phone || 'N/A'})
-                      </p>
-                      <p>
-                        <strong>Doctor:</strong>{' '}
-                        {appt.doctorId?.name || 'Doctor'}
-                      </p>
-                      <p>
-                        <strong>Schedule:</strong>{' '}
-                        {formatDateDDMMYYYY(appt.date)} at {appt.timeSlot}
-                      </p>
-                      <p>
-                        <strong>Visit:</strong> {appt.visitType} · ₹{appt.fee}
-                      </p>
+                      <div className="card-meta-inline">
+                        <span>
+                          <strong>Phone:</strong>{' '}
+                          {appt.patientId?.phone || 'N/A'}
+                        </span>
+                        <span>
+                          <strong>Doctor:</strong>{' '}
+                          {appt.doctorId?.name || 'Doctor'}
+                        </span>
+                        <span>
+                          <strong>Date:</strong> {formatDateDDMMYYYY(appt.date)}
+                        </span>
+                        <span>
+                          <strong>Slot:</strong> {appt.timeSlot}
+                        </span>
+                        <span>
+                          <strong>Fee:</strong> ₹{appt.fee}
+                        </span>
+                      </div>
                     </div>
 
                     {actionLabel && (
@@ -264,7 +300,8 @@ export default function DoctorPanel() {
         <section className="card">
           <h3>Doctor Availability</h3>
           <p className="page-subtitle" style={{ marginBottom: '0.75rem' }}>
-            Toggling availability updates MongoDB and clears the cached doctor list.
+            Toggling availability updates MongoDB and clears the cached doctor
+            list.
           </p>
           {doctors.map((doc) => (
             <div key={doc._id} className="availability-item">
@@ -274,11 +311,8 @@ export default function DoctorPanel() {
                   {doc.specialization} · ₹{doc.consultationFee}
                 </div>
                 <span
-                  className="status-pill"
-                  style={{
-                    marginTop: '0.3rem',
-                    backgroundColor: doc.isAvailable ? '#16a34a' : '#6b7280',
-                  }}
+                  className={`avail-badge ${doc.isAvailable ? 'on' : 'off'}`}
+                  style={{ display: 'inline-block', marginTop: '0.3rem' }}
                 >
                   {doc.isAvailable ? 'Available' : 'Unavailable'}
                 </span>

@@ -11,64 +11,92 @@ export default function NavBar() {
     navigate('/');
   };
 
-  const homePath = !token ? '/' : role === 'doctor' ? '/doctor' : '/my-appointments';
+  if (!token) {
+    return (
+      <header className="guest-nav">
+        <Link to="/" className="sidebar-brand" style={{ border: 'none', padding: 0, margin: 0 }}>
+          <span className="brand-badge">M</span>
+          <span>MediSlot Clinic</span>
+        </Link>
+        <Link to="/" className="btn btn-primary btn-sm">
+          Sign In / Register
+        </Link>
+      </header>
+    );
+  }
+
+  const initials = (user?.name || 'U')
+    .split(' ')
+    .map((w) => w[0])
+    .join('')
+    .slice(0, 2)
+    .toUpperCase();
+
+  const homePath = role === 'doctor' ? '/doctor' : '/my-appointments';
 
   return (
-    <nav className="navbar">
-      <Link to={homePath} className="nav-brand">
-        MediSlot Clinic
+    <aside className="sidebar">
+      <Link to={homePath} className="sidebar-brand">
+        <span className="brand-badge">M</span>
+        <span>MediSlot</span>
       </Link>
 
-      <div className="nav-links">
-        {!token && (
-          <Link to="/" className={location.pathname === '/' ? 'active' : ''}>
-            Login / Register
-          </Link>
-        )}
-
-        {token && role !== 'doctor' && (
+      <div className="sidebar-section-label">Main Menu</div>
+      <nav className="sidebar-nav">
+        {role !== 'doctor' && (
           <>
-            <Link
-              to="/book"
-              className={location.pathname === '/book' ? 'active' : ''}
-            >
-              Book Appointment
-            </Link>
             <Link
               to="/my-appointments"
-              className={
+              className={`sidebar-link ${
                 location.pathname === '/my-appointments' ? 'active' : ''
-              }
+              }`}
             >
-              My Appointments
+              <span>📋</span>
+              <span>My Appointments</span>
+            </Link>
+            <Link
+              to="/book"
+              className={`sidebar-link ${
+                location.pathname === '/book' ? 'active' : ''
+              }`}
+            >
+              <span>📅</span>
+              <span>Book Appointment</span>
             </Link>
           </>
         )}
 
-        {token && role === 'doctor' && (
+        {role === 'doctor' && (
           <Link
             to="/doctor"
-            className={location.pathname === '/doctor' ? 'active' : ''}
+            className={`sidebar-link ${
+              location.pathname === '/doctor' ? 'active' : ''
+            }`}
           >
-            Doctor Panel
+            <span>🩺</span>
+            <span>Doctor Panel</span>
           </Link>
         )}
+      </nav>
 
-        {token && (
-          <>
-            <span className={`role-chip ${role || ''}`}>
-              {user?.name} · {role}
-            </span>
-            <button
-              type="button"
-              className="btn btn-secondary btn-sm"
-              onClick={handleLogout}
-            >
-              Logout
-            </button>
-          </>
-        )}
+      <div className="sidebar-footer">
+        <div className="user-pill">
+          <span className="avatar-circle">{initials}</span>
+          <div className="user-pill-info">
+            <div className="user-pill-name">{user?.name}</div>
+            <div className="user-pill-role">{role}</div>
+          </div>
+        </div>
+
+        <button
+          type="button"
+          className="btn btn-secondary"
+          style={{ width: '100%' }}
+          onClick={handleLogout}
+        >
+          Logout
+        </button>
       </div>
-    </nav>
+    </aside>
   );
 }

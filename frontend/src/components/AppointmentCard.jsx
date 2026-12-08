@@ -29,42 +29,40 @@ export default function AppointmentCard({
 
   return (
     <article className="appointment-card">
-      <div className="card-header">
-        <span className="appt-no">{appointmentNo}</span>
-        <div className="badges-row">
-          {visitType === 'video' && <span className="video-tag">VIDEO</span>}
+      <div className="appt-left">
+        <div className="appt-top-row">
+          <span className="appt-no">#{appointmentNo}</span>
+          <strong>{doctorName}</strong>
           <span
             className="status-pill"
             style={{ backgroundColor: badgeColor }}
           >
             {status}
           </span>
+          {visitType === 'video' && <span className="video-tag">VIDEO</span>}
         </div>
-      </div>
 
-      <div className="card-meta">
-        <p>
-          <strong>Doctor:</strong> {doctorName}
-        </p>
-        <p>
-          <strong>Date:</strong> {formatDateDDMMYYYY(date)}
-        </p>
-        <p>
-          <strong>Time Slot:</strong> {timeSlot}
-        </p>
-        <p>
-          <strong>Visit Type:</strong> {visitType}
-        </p>
-        <p>
-          <strong>Fee:</strong> ₹{fee}
-        </p>
+        <div className="card-meta-inline">
+          <span>
+            <strong>Date:</strong> {formatDateDDMMYYYY(date)}
+          </span>
+          <span>
+            <strong>Time:</strong> {timeSlot}
+          </span>
+          <span>
+            <strong>Type:</strong> {visitType}
+          </span>
+          <span>
+            <strong>Fee:</strong> ₹{fee}
+          </span>
+        </div>
       </div>
 
       {status === 'booked' && (
         <div className="card-actions">
           <button
             type="button"
-            className="btn btn-danger"
+            className="btn btn-danger btn-sm"
             onClick={() => onCancel(appointmentNo)}
           >
             Cancel
