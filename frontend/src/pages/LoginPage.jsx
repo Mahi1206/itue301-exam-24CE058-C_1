@@ -4,6 +4,9 @@ import { useAuth } from '../context/AuthContext';
 
 const API_URL = import.meta.env.VITE_API_URL || 'http://localhost:5000/api/v1';
 
+const EMAIL_REGEX = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+const PHONE_REGEX = /^\d{10}$/;
+
 export default function LoginPage() {
   const { login } = useAuth();
   const navigate = useNavigate();
@@ -13,13 +16,38 @@ export default function LoginPage() {
   const [phone, setPhone] = useState('');
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
+  const [fieldErrors, setFieldErrors] = useState({});
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
   const [successMsg, setSuccessMsg] = useState('');
 
+  const validateForm = () => {
+    const errors = {};
+    if (mode === 'register') {
+      if (!name.trim() || name.trim().length < 2) {
+        errors.name = 'Please enter your full name (at least 2 characters).';
+      }
+      if (!PHONE_REGEX.test(phone.trim())) {
+        errors.phone = 'Phone number must be exactly 10 digits.';
+      }
+    }
+    if (!EMAIL_REGEX.test(email.trim())) {
+      errors.email = 'Please enter a valid email address.';
+    }
+    if (!password || (mode === 'register' && password.length < 6)) {
+      errors.password =
+        mode === 'register'
+          ? 'Password must be at least 6 characters.'
+          : 'Password is required.';
+    }
+    setFieldErrors(errors);
+    return Object.keys(errors).length === 0;
+  };
+
   const fillDemo = (demoEmail, demoPassword) => {
     setMode('login');
     setError('');
+    setFieldErrors({});
     setEmail(demoEmail);
     setPassword(demoPassword);
   };
@@ -28,14 +56,21 @@ export default function LoginPage() {
     e.preventDefault();
     setError('');
     setSuccessMsg('');
-    setLoading(true);
 
+    if (!validateForm()) return;
+
+    setLoading(true);
     try {
       if (mode === 'register') {
         const res = await fetch(`${API_URL}/auth/register`, {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ name, email, password, phone }),
+          body: JSON.stringify({
+            name: name.trim(),
+            email: email.trim().toLowerCase(),
+            password,
+            phone: phone.trim(),
+          }),
         });
         const data = await res.json();
 
@@ -46,11 +81,15 @@ export default function LoginPage() {
         setSuccessMsg('Patient account created! Please log in below.');
         setMode('login');
         setPassword('');
+        setFieldErrors({});
       } else {
         const res = await fetch(`${API_URL}/auth/login`, {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ email, password }),
+          body: JSON.stringify({
+            email: email.trim().toLowerCase(),
+            password,
+          }),
         });
         const data = await res.json();
 
@@ -82,6 +121,7 @@ export default function LoginPage() {
             onClick={() => {
               setMode('login');
               setError('');
+              setFieldErrors({});
             }}
           >
             Login
@@ -93,13 +133,14 @@ export default function LoginPage() {
               setMode('register');
               setError('');
               setSuccessMsg('');
+              setFieldErrors({});
             }}
           >
             Patient Register
           </button>
         </div>
 
-        <h2>
+        <h2 style={{ marginBottom: '0.25rem' }}>
           {mode === 'login'
             ? 'Welcome to MediSlot Clinic'
             : 'Create Patient Account'}
@@ -107,13 +148,13 @@ export default function LoginPage() {
         <p className="page-subtitle" style={{ marginBottom: '1.1rem' }}>
           {mode === 'login'
             ? 'Sign in as a Patient to book & track visits, or as a Doctor to manage clinic status.'
-            : 'New accounts are registered as Patients.'}
+            : 'New registrations are created as Patient accounts.'}
         </p>
 
         {error && <div className="alert alert-error">{error}</div>}
         {successMsg && <div className="alert alert-success">{successMsg}</div>}
 
-        <form onSubmit={handleSubmit}>
+        <form onSubmit={handleSubmit} noValidate>
           {mode === 'register' && (
             <>
               <div className="form-group">
@@ -121,11 +162,17 @@ export default function LoginPage() {
                 <input
                   id="name"
                   type="text"
+                  className={fieldErrors.name ? 'input-error' : ''}
                   value={name}
-                  onChange={(e) => setName(e.target.value)}
+                  onChange={(e) => {
+                    setName(e.target.value);
+                    setFieldErrors((p) => ({ ...p, name: '' }));
+                  }}
                   placeholder="Enter your full name"
-                  required
                 />
+                {fieldErrors.name && (
+                  <div className="field-error">{fieldErrors.name}</div>
+                )}
               </div>
 
               <div className="form-group">
@@ -133,12 +180,18 @@ export default function LoginPage() {
                 <input
                   id="phone"
                   type="tel"
+                  maxLength={10}
+                  className={fieldErrors.phone ? 'input-error' : ''}
                   value={phone}
-                  onChange={(e) => setPhone(e.target.value)}
+                  onChange={(e) => {
+                    setPhone(e.target.value);
+                    setFieldErrors((p) => ({ ...p, phone: '' }));
+                  }}
                   placeholder="9876543210"
-                  pattern="\d{10}"
-                  required
                 />
+                {fieldErrors.phone && (
+                  <div className="field-error">{fieldErrors.phone}</div>
+                )}
               </div>
             </>
           )}
@@ -148,11 +201,17 @@ export default function LoginPage() {
             <input
               id="email"
               type="email"
+              className={fieldErrors.email ? 'input-error' : ''}
               value={email}
-              onChange={(e) => setEmail(e.target.value)}
+              onChange={(e) => {
+                setEmail(e.target.value);
+                setFieldErrors((p) => ({ ...p, email: '' }));
+              }}
               placeholder="you@example.com"
-              required
             />
+            {fieldErrors.email && (
+              <div className="field-error">{fieldErrors.email}</div>
+            )}
           </div>
 
           <div className="form-group">
@@ -160,11 +219,17 @@ export default function LoginPage() {
             <input
               id="password"
               type="password"
+              className={fieldErrors.password ? 'input-error' : ''}
               value={password}
-              onChange={(e) => setPassword(e.target.value)}
+              onChange={(e) => {
+                setPassword(e.target.value);
+                setFieldErrors((p) => ({ ...p, password: '' }));
+              }}
               placeholder="Enter password"
-              required
             />
+            {fieldErrors.password && (
+              <div className="field-error">{fieldErrors.password}</div>
+            )}
           </div>
 
           <button

@@ -16,6 +16,7 @@ export default function MyAppointmentsPage() {
 
   const [statusFilter, setStatusFilter] = useState('All');
   const [visitTypeFilter, setVisitTypeFilter] = useState('All');
+  const [searchQuery, setSearchQuery] = useState('');
 
   useEffect(() => {
     let ignore = false;
@@ -94,10 +95,14 @@ export default function MyAppointmentsPage() {
     }
   };
 
+  const q = searchQuery.trim().toLowerCase();
   const filteredAppointments = appointments.filter(
     (a) =>
       (statusFilter === 'All' || a.status === statusFilter) &&
-      (visitTypeFilter === 'All' || a.visitType === visitTypeFilter)
+      (visitTypeFilter === 'All' || a.visitType === visitTypeFilter) &&
+      (!q ||
+        a.appointmentNo.toLowerCase().includes(q) ||
+        (a.doctorId?.name || '').toLowerCase().includes(q))
   );
 
   const counts = {
@@ -110,12 +115,12 @@ export default function MyAppointmentsPage() {
   };
 
   return (
-    <div className="container">
+    <div>
       <div className="page-header">
         <div>
-          <h2>My Appointments</h2>
+          <h2>Appointments</h2>
           <p className="page-subtitle">
-            Track real-time visit status updates from your doctor or cancel booked slots.
+            Manage your upcoming and past clinic visits and track live status updates.
           </p>
         </div>
         <Link to="/book" className="btn btn-primary">
@@ -127,7 +132,7 @@ export default function MyAppointmentsPage() {
         <div className="stats-row">
           <div className="stat-box">
             <div className="stat-value">{counts.total}</div>
-            <div className="stat-label">Total Bookings</div>
+            <div className="stat-label">Total Appointments</div>
           </div>
           <div className="stat-box">
             <div className="stat-value">{counts.booked}</div>
@@ -135,7 +140,7 @@ export default function MyAppointmentsPage() {
           </div>
           <div className="stat-box">
             <div className="stat-value">{counts.active}</div>
-            <div className="stat-label">In Clinic / Active</div>
+            <div className="stat-label">Checked-In / Consulting</div>
           </div>
           <div className="stat-box">
             <div className="stat-value">{counts.completed}</div>
@@ -144,34 +149,47 @@ export default function MyAppointmentsPage() {
         </div>
       )}
 
-      <div className="filters-bar">
-        <div className="form-group">
-          <label htmlFor="status-filter">Filter by Status</label>
-          <select
-            id="status-filter"
-            value={statusFilter}
-            onChange={(e) => setStatusFilter(e.target.value)}
-          >
-            <option value="All">All</option>
-            <option value="booked">booked</option>
-            <option value="checked-in">checked-in</option>
-            <option value="in-consultation">in-consultation</option>
-            <option value="completed">completed</option>
-            <option value="cancelled">cancelled</option>
-          </select>
-        </div>
+      <div className="card" style={{ marginBottom: '1.25rem' }}>
+        <div className="filters-bar" style={{ marginBottom: 0 }}>
+          <div className="form-group" style={{ marginBottom: 0 }}>
+            <label htmlFor="search-appts">Search</label>
+            <input
+              id="search-appts"
+              type="search"
+              placeholder="Search by doctor or appointment #..."
+              value={searchQuery}
+              onChange={(e) => setSearchQuery(e.target.value)}
+            />
+          </div>
 
-        <div className="form-group">
-          <label htmlFor="visittype-filter">Filter by Visit Type</label>
-          <select
-            id="visittype-filter"
-            value={visitTypeFilter}
-            onChange={(e) => setVisitTypeFilter(e.target.value)}
-          >
-            <option value="All">All</option>
-            <option value="in-person">in-person</option>
-            <option value="video">video</option>
-          </select>
+          <div className="form-group" style={{ marginBottom: 0 }}>
+            <label htmlFor="status-filter">Status</label>
+            <select
+              id="status-filter"
+              value={statusFilter}
+              onChange={(e) => setStatusFilter(e.target.value)}
+            >
+              <option value="All">All</option>
+              <option value="booked">booked</option>
+              <option value="checked-in">checked-in</option>
+              <option value="in-consultation">in-consultation</option>
+              <option value="completed">completed</option>
+              <option value="cancelled">cancelled</option>
+            </select>
+          </div>
+
+          <div className="form-group" style={{ marginBottom: 0 }}>
+            <label htmlFor="visittype-filter">Visit Type</label>
+            <select
+              id="visittype-filter"
+              value={visitTypeFilter}
+              onChange={(e) => setVisitTypeFilter(e.target.value)}
+            >
+              <option value="All">All</option>
+              <option value="in-person">in-person</option>
+              <option value="video">video</option>
+            </select>
+          </div>
         </div>
       </div>
 
@@ -189,7 +207,7 @@ export default function MyAppointmentsPage() {
       )}
 
       {!loading && !error && filteredAppointments.length > 0 && (
-        <div className="appointments-grid">
+        <div className="appointments-list">
           {filteredAppointments.map((appt) => (
             <AppointmentCard
               key={appt._id || appt.appointmentNo}
